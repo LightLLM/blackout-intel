@@ -1,0 +1,89 @@
+{
+  "packageId": "pkg-centrifugal-pump-c200",
+  "equipmentId": "EQ-C200",
+  "equipmentName": "Centrifugal Process Pump C-200",
+  "equipmentType": "Centrifugal Pump",
+  "packageVersion": "2026.11.1",
+  "generatedAt": "2026-11-20T00:00:00.000Z",
+  "documents": [
+    {
+      "documentId": "DOC-C200-OPS",
+      "title": "C-200 Centrifugal Pump Operating Manual (DEMO)",
+      "version": "3.2",
+      "approvalStatus": "approved",
+      "effectiveDate": "2026-06-01",
+      "source": "Synthetic demo documentation — not for real plant use",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-startup",
+          "heading": "Cold Start Sequence",
+          "body": "Before starting pump C-200, verify suction isolation valve HV-201 is open and discharge isolation valve HV-205 is open to the minimum recirculation line. Confirm seal flush flow is between 1.5 and 2.5 gpm as indicated on FI-210. Ensure the pump is primed and casing vent XV-208 has been closed after air is purged. Start the motor from the local panel only after the permit-to-work is signed by the authorized person. Do not exceed 3550 RPM nameplate speed.",
+          "tags": [
+            "startup",
+            "seal flush",
+            "prime",
+            "rpm"
+          ]
+        },
+        {
+          "id": "sec-vibration",
+          "heading": "Vibration Alarm Response",
+          "body": "If vibration monitor VE-220 indicates alert at 0.25 in/s RMS or higher, reduce process demand and inspect coupling alignment and foundation bolts. If vibration reaches 0.40 in/s RMS trip setpoint, the motor trip is expected. Do not defeat the vibration trip. Record observations and escalate to rotating equipment reliability.",
+          "tags": [
+            "vibration",
+            "alarm",
+            "trip",
+            "alignment"
+          ]
+        },
+        {
+          "id": "sec-loto",
+          "heading": "Lockout / Tagout Requirements",
+          "body": "All maintenance inside the coupling guard requires full LOTO of motor feeder MCC-12A breaker 7. Verify zero energy with a qualified electrician. Seal flush and process isolation must be blinded per procedure LOTO-C200-04. Never bypass interlocks or remove locks without the lock owner present.",
+          "tags": [
+            "loto",
+            "safety",
+            "interlock",
+            "maintenance"
+          ]
+        }
+      ],
+      "integrityHash": "5ff9d0268df917cccd865fb07da6bd6c3e76f004118e00542b6c0b792e912fbd"
+    },
+    {
+      "documentId": "DOC-C200-TROUBLE",
+      "title": "C-200 Troubleshooting Guide (DEMO)",
+      "version": "1.4",
+      "approvalStatus": "approved",
+      "effectiveDate": "2026-08-15",
+      "source": "Synthetic demo documentation — not for real plant use",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-cavitation",
+          "heading": "Suspected Cavitation",
+          "body": "Symptoms include crackling noise, fluctuating discharge pressure on PI-215, and rising vibration. Check suction strainer DP across PDT-203. If differential pressure exceeds 8 psi, clean the strainer under LOTO. Verify tank level LI-190 remains above 40 percent. Do not throttle the suction valve to control flow.",
+          "tags": [
+            "cavitation",
+            "strainer",
+            "suction",
+            "pressure"
+          ]
+        },
+        {
+          "id": "sec-seal-leak",
+          "heading": "Mechanical Seal Leakage",
+          "body": "Visible leakage at the seal gland exceeding 30 drops per minute requires shutdown planning. Confirm seal flush pressure is 15 to 25 psi above seal chamber pressure. If flush is correct and leakage continues, schedule seal replacement. Do not tighten gland bolts beyond manufacturer torque of 25 ft-lb.",
+          "tags": [
+            "seal",
+            "leak",
+            "flush",
+            "torque"
+          ]
+        }
+      ],
+      "integrityHash": "1b1991633447c546885e3b18076ae9cc003b664e36cd853d9317037495a0df88"
+    }
+  ]
+}

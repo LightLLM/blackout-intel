@@ -1,0 +1,52 @@
+{
+  "packageId": "pkg-centrifugal-pump-c200",
+  "equipmentId": "EQ-C200",
+  "equipmentName": "Centrifugal Process Pump C-200",
+  "equipmentType": "Centrifugal Pump",
+  "packageVersion": "2026.11.1",
+  "generatedAt": "2026-11-20T00:00:00.000Z",
+  "documents": [
+    {
+      "documentId": "DOC-C200-OPS",
+      "title": "C-200 Centrifugal Pump Operating Manual (DEMO)",
+      "version": "3.2",
+      "approvalStatus": "approved",
+      "effectiveDate": "2026-06-01",
+      "source": "Synthetic demo documentation",
+      "integrityHash": "test",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-vibration",
+          "heading": "Vibration Alarm Response",
+          "body": "If vibration monitor VE-220 indicates alert at 0.25 in/s RMS or higher, reduce process demand. If vibration reaches 0.40 in/s RMS trip setpoint, the motor trip is expected. Do not defeat the vibration trip.",
+          "tags": ["vibration", "alarm", "trip"]
+        },
+        {
+          "id": "sec-startup",
+          "heading": "Cold Start Sequence",
+          "body": "Confirm seal flush flow is between 1.5 and 2.5 gpm as indicated on FI-210.",
+          "tags": ["startup", "seal flush"]
+        }
+      ]
+    },
+    {
+      "documentId": "DOC-DRAFT",
+      "title": "Draft secret",
+      "version": "0.1",
+      "approvalStatus": "draft",
+      "effectiveDate": "2026-11-01",
+      "source": "draft",
+      "integrityHash": "x",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-draft",
+          "heading": "Draft secret",
+          "body": "draft secret content should not retrieve",
+          "tags": ["draft", "secret"]
+        }
+      ]
+    }
+  ]
+}

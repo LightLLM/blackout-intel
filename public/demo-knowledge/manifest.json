@@ -1,0 +1,8 @@
+{
+  "packages": [
+    "pkg-centrifugal-pump-c200.json",
+    "pkg-compressor-k40.json",
+    "pkg-heat-exchanger-e110.json"
+  ],
+  "note": "Synthetic industrial documentation for competition demo only."
+}

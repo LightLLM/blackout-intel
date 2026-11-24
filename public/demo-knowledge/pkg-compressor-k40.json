@@ -1,0 +1,78 @@
+{
+  "packageId": "pkg-compressor-k40",
+  "equipmentId": "EQ-K40",
+  "equipmentName": "Reciprocating Compressor K-40",
+  "equipmentType": "Reciprocating Compressor",
+  "packageVersion": "2026.11.1",
+  "generatedAt": "2026-11-20T00:00:00.000Z",
+  "documents": [
+    {
+      "documentId": "DOC-K40-OPS",
+      "title": "K-40 Reciprocating Compressor Ops Manual (DEMO)",
+      "version": "2.0",
+      "approvalStatus": "approved",
+      "effectiveDate": "2026-05-10",
+      "source": "Synthetic demo documentation — not for real plant use",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-prestart",
+          "heading": "Pre-Start Checks",
+          "body": "Verify crankcase oil level is between the ADD and FULL marks on sight glass LG-401. Confirm frame lubrication pressure PI-405 reads 25 to 40 psi after pre-lube pump runs for at least 3 minutes. Ensure suction scrubber level is below HH alarm. Cooling water flow FI-410 must be above 40 gpm before loading the compressor.",
+          "tags": [
+            "prestart",
+            "oil",
+            "lube",
+            "cooling"
+          ]
+        },
+        {
+          "id": "sec-unload",
+          "heading": "Unload and Shutdown",
+          "body": "Unload stages using capacity control before stopping. Allow a 10-minute cool-down unloaded run when discharge temperature TI-420 exceeded 280°F during the shift. Isolate suction and discharge block valves after shutdown. Never isolate against a pressurized discharge without verifying PSV-430 is in service.",
+          "tags": [
+            "shutdown",
+            "unload",
+            "temperature",
+            "psv"
+          ]
+        }
+      ],
+      "integrityHash": "672d80296ff902ccf0d4f5eddb7265a751ab32167a2d864dca578b0c35a045d9"
+    },
+    {
+      "documentId": "DOC-K40-ALARM",
+      "title": "K-40 Alarm Response Cards (DEMO)",
+      "version": "2.1",
+      "approvalStatus": "approved",
+      "effectiveDate": "2026-09-01",
+      "source": "Synthetic demo documentation — not for real plant use",
+      "localAvailability": "cached",
+      "sections": [
+        {
+          "id": "sec-high-temp",
+          "heading": "High Discharge Temperature",
+          "body": "On TI-420 high alarm at 300°F, reduce load and verify cooling water. If temperature reaches 320°F trip, the compressor will unload and stop. Do not restart until the cause is identified. Common causes include fouled cooler, low cooling water flow, or leaking discharge valve.",
+          "tags": [
+            "temperature",
+            "alarm",
+            "cooler",
+            "trip"
+          ]
+        },
+        {
+          "id": "sec-knock",
+          "heading": "Mechanical Knock",
+          "body": "If a distinct knock is heard from the distance piece or crankcase, initiate emergency stop, isolate, and apply LOTO. Do not continue to run. Notify rotating equipment and do not open the crankcase until authorized.",
+          "tags": [
+            "knock",
+            "emergency",
+            "loto",
+            "crankcase"
+          ]
+        }
+      ],
+      "integrityHash": "6a1d1e74e72a599d859bdbbc27f122265a49da03965e0f61a506d96e687f0fda"
+    }
+  ]
+}

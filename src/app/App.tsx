@@ -77,7 +77,9 @@ export default function App() {
           onExport={fv.exportPending}
           onWipe={fv.wipeLocal}
           onCloudAnalyze={fv.askCloudAuthorized}
+          onSyncFirebase={fv.syncWithFirebase}
           asking={fv.asking}
+          firebaseConfigured={fv.firebaseConfigured}
         />
       ) : null}
     </AppShell>

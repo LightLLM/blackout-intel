@@ -1,4 +1,3 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app'
 import {
   getAI,
   getGenerativeModel,
@@ -7,11 +6,6 @@ import {
   InferenceSource,
   type GenerativeModel,
 } from 'firebase/ai'
-import {
-  initializeAppCheck,
-  ReCaptchaEnterpriseProvider,
-  type AppCheck,
-} from 'firebase/app-check'
 import type {
   AvailabilityReport,
   GenerationRequest,
@@ -19,6 +13,14 @@ import type {
   InferenceOrigin,
   LocalModelStatus,
 } from '../../types'
+import {
+  ensureAppCheck,
+  getFirebaseApp,
+  isAppCheckInitialized,
+  isFirebaseConfigured,
+  readFirebaseConfigFromEnv,
+  type FirebaseWebConfig,
+} from '../firebase/config'
 import {
   buildAvailabilityReport,
   getNetworkStatus,
@@ -28,58 +30,8 @@ import {
 import { decideInferencePolicy } from './inference-policy'
 import { AiProviderError, type AiProvider } from './provider'
 
-export interface FirebaseHybridConfig {
-  apiKey: string
-  authDomain: string
-  projectId: string
-  storageBucket?: string
-  messagingSenderId?: string
-  appId: string
-  /** reCAPTCHA Enterprise site key for production App Check */
-  recaptchaEnterpriseSiteKey?: string
-  /** Cloud model override; default per docs is gemini-3.5-flash-lite */
-  cloudModel?: string
-}
-
-declare global {
-  interface Window {
-    FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string
-  }
-}
-
-let appSingleton: FirebaseApp | null = null
-let appCheckSingleton: AppCheck | null = null
-
-export function readFirebaseConfigFromEnv(): FirebaseHybridConfig | null {
-  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined
-  const authDomain = import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined
-  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined
-  const appId = import.meta.env.VITE_FIREBASE_APP_ID as string | undefined
-
-  if (!apiKey || !authDomain || !projectId || !appId) {
-    return null
-  }
-
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as
-      | string
-      | undefined,
-    appId,
-    recaptchaEnterpriseSiteKey: import.meta.env
-      .VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY as string | undefined,
-    cloudModel:
-      (import.meta.env.VITE_FIREBASE_CLOUD_MODEL as string | undefined) ??
-      'gemini-3.5-flash-lite',
-  }
-}
-
-export function isFirebaseConfigured(): boolean {
-  return readFirebaseConfigFromEnv() !== null
-}
+export type FirebaseHybridConfig = FirebaseWebConfig
+export { isFirebaseConfigured, readFirebaseConfigFromEnv }
 
 function mapInferenceSource(raw: string | undefined): InferenceOrigin {
   if (!raw) return 'unknown'
@@ -104,36 +56,15 @@ export class FirebaseHybridProvider implements AiProvider {
   }
 
   get appCheckReady(): boolean {
-    return appCheckSingleton !== null || import.meta.env.DEV === true
+    return isAppCheckInitialized() || import.meta.env.DEV === true
   }
 
   async ensureInitialized(): Promise<void> {
     if (!this.config) return
-    if (!appSingleton) {
-      appSingleton = initializeApp(this.config)
-    }
+    const app = getFirebaseApp()
+    ensureAppCheck(app)
 
-    if (!appCheckSingleton && typeof window !== 'undefined') {
-      // Documented localhost debug approach:
-      // https://firebase.google.com/docs/ai-logic/hybrid/web/get-started
-      if (import.meta.env.DEV) {
-        self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
-      }
-
-      if (this.config.recaptchaEnterpriseSiteKey) {
-        appCheckSingleton = initializeAppCheck(appSingleton, {
-          provider: new ReCaptchaEnterpriseProvider(
-            this.config.recaptchaEnterpriseSiteKey,
-          ),
-          isTokenAutoRefreshEnabled: true,
-        })
-      }
-      // Without a site key, App Check is not initialized. Cloud calls will fail
-      // once AI Logic enforces App Check — configure VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY
-      // and safelist the debug token printed in the browser console.
-    }
-
-    const ai = getAI(appSingleton, { backend: new GoogleAIBackend() })
+    const ai = getAI(app, { backend: new GoogleAIBackend() })
 
     this.localModel = getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_ON_DEVICE,
@@ -153,10 +84,6 @@ export class FirebaseHybridProvider implements AiProvider {
     })
   }
 
-  /**
-   * Must be called from a user gesture before local generation.
-   * Maps to documented GenerativeModel.initializeDeviceModel().
-   */
   async initializeDeviceModel(
     onProgress?: (fraction: number) => void,
   ): Promise<void> {
@@ -175,7 +102,7 @@ export class FirebaseHybridProvider implements AiProvider {
   }
 
   async getAvailability(): Promise<AvailabilityReport> {
-    return buildAvailabilityReport(this.configured, appCheckSingleton !== null)
+    return buildAvailabilityReport(this.configured, isAppCheckInitialized())
   }
 
   async getLocalModelStatus(): Promise<LocalModelStatus> {
@@ -227,7 +154,6 @@ export class FirebaseHybridProvider implements AiProvider {
   async generateCloudAuthorized(
     request: GenerationRequest,
   ): Promise<GenerationResult> {
-    // Consent must be granted by caller before invoking this method.
     const decision = decideInferencePolicy({
       intent: 'ask_cloud',
       localModelStatus: await this.getLocalModelStatus(),
@@ -253,7 +179,6 @@ export class FirebaseHybridProvider implements AiProvider {
     const origin = mapInferenceSource(rawSource)
 
     if (origin === 'on_device') {
-      // Unexpected for ONLY_IN_CLOUD — label honestly.
       return {
         text: result.response.text(),
         origin: 'unknown',

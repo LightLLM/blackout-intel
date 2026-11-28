@@ -7,7 +7,8 @@ export async function getPendingRecoveryObservations(): Promise<Observation[]> {
     (o) =>
       o.recoveryStatus === 'local_only' ||
       o.recoveryStatus === 'ready_for_export' ||
-      o.recoveryStatus === 'conflict',
+      o.recoveryStatus === 'conflict' ||
+      o.recoveryStatus === 'synced',
   )
 }
 

@@ -39,14 +39,16 @@ npm run dev            # http://127.0.0.1:4747
 
 ## Firebase setup
 
-1. Create a Firebase project; enable **AI Logic** with Gemini Developer API.
-2. Enforce **App Check** for AI Logic (required).
-3. Register a web app; copy config into `.env` (`VITE_FIREBASE_*`).
-4. For localhost, enable App Check debug token flow per [official docs](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started); safelist the printed token.
-5. Set `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY` for App Check provider.
-6. Default cloud model: `gemini-3.5-flash-lite` (overridable).
+Full checklist: **`docs/FIREBASE_SETUP.md`**.
 
-On-device inference needs **Chrome Desktop ≥ 139** with the Prompt API / Gemini Nano available on supported hardware. Call `initializeDeviceModel()` from a user gesture (Blackout ask does this when possible).
+1. Create a Firebase project; enable **AI Logic**, **Anonymous Auth**, **Firestore**, **App Check**.
+2. Copy web config into `.env` (`VITE_FIREBASE_*`) — see `.env.example`.
+3. Deploy `firestore.rules` (user-scoped observation paths).
+4. Recovery Center → **Sync with Firebase…** (Privacy Gateway consent) to sync reviewed observations IndexedDB ↔ Firestore.
+
+On-device inference needs **Chrome Desktop ≥ 139** with the Prompt API / Gemini Nano available on supported hardware.
+
+GitHub (SaadPices) push from Windows: **`docs/GITHUB_PUSH_SAADPICES.md`**.
 
 ## Phase Zero feasibility (this environment)
 

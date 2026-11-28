@@ -16,7 +16,12 @@ export type ApprovalStatus = 'approved' | 'draft' | 'superseded' | 'invalid'
 
 export type ObservationReviewStatus = 'pending' | 'reviewed' | 'exported' | 'discarded'
 
-export type RecoveryStatus = 'local_only' | 'ready_for_export' | 'exported' | 'conflict'
+export type RecoveryStatus =
+  | 'local_only'
+  | 'ready_for_export'
+  | 'exported'
+  | 'synced'
+  | 'conflict'
 
 export interface KnowledgeSection {
   id: string

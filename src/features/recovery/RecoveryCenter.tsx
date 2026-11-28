@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { CloudUpload, Download, Trash2 } from 'lucide-react'
 import type { Observation } from '../../types'
 import type { ReconciliationReport } from '../../core/recovery/reconciliation'
+import type { SyncReport } from '../../core/storage/firestore-sync'
 import { PrivacyGateway } from '../privacy/PrivacyGateway'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
+
+type GatewayMode = 'analyze' | 'sync' | null
 
 export function RecoveryCenter({
   observations,
@@ -13,7 +16,9 @@ export function RecoveryCenter({
   onExport,
   onWipe,
   onCloudAnalyze,
+  onSyncFirebase,
   asking,
+  firebaseConfigured,
 }: {
   observations: Observation[]
   reconciliation: ReconciliationReport
@@ -21,11 +26,21 @@ export function RecoveryCenter({
   onExport: () => Promise<string>
   onWipe: () => Promise<void>
   onCloudAnalyze: (payload: string, purpose: string) => Promise<unknown>
+  onSyncFirebase: (payload: string, purpose: string) => Promise<SyncReport>
   asking: boolean
+  firebaseConfigured: boolean
 }) {
-  const [gatewayOpen, setGatewayOpen] = useState(false)
+  const [gatewayMode, setGatewayMode] = useState<GatewayMode>(null)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
-  const pending = observations.filter((o) => o.recoveryStatus !== 'exported')
+  const pending = observations.filter(
+    (o) => o.recoveryStatus !== 'exported' && o.recoveryStatus !== 'synced',
+  )
+  const syncedCount = observations.filter((o) => o.recoveryStatus === 'synced').length
+
+  const gatewayPayload = pending
+    .slice(0, 8)
+    .map((o) => `${o.equipmentId}: ${o.notes}`)
+    .join('\n')
 
   return (
     <div className="space-y-6 fade-in">
@@ -37,14 +52,18 @@ export function RecoveryCenter({
           Review before anything leaves the device.
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          MVP recovery is local reconciliation, reviewed export, and explicitly
-          authorized cloud analysis — not enterprise synchronization.
+          Local IndexedDB stays authoritative offline. Firestore sync is optional,
+          consent-gated, and stores reviewed observations under your anonymous Firebase
+          user path.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Badge tone="amber">{reconciliation.pending} pending</Badge>
+          <Badge tone="cyan">{syncedCount} synced</Badge>
           <Badge tone="critical">{reconciliation.conflicts.length} conflicts</Badge>
           <Badge tone="muted">{reconciliation.versionConflicts.length} version diffs</Badge>
-          <Badge tone="muted">{reconciliation.duplicateIds.length} duplicate ids</Badge>
+          <Badge tone={firebaseConfigured ? 'success' : 'amber'}>
+            Firebase {firebaseConfigured ? 'configured' : 'env missing'}
+          </Badge>
         </div>
       </section>
 
@@ -62,14 +81,24 @@ export function RecoveryCenter({
                   a.download = `fieldvault-recovery-${Date.now()}.json`
                   a.click()
                   URL.revokeObjectURL(url)
-                  setExportMessage('Export downloaded. Original records preserved as exported.')
+                  setExportMessage(
+                    'Export downloaded. Original records preserved as exported.',
+                  )
                 })
               }}
             >
               <Download className="h-4 w-4" />
               Export reviewed JSON
             </Button>
-            <Button variant="secondary" onClick={() => setGatewayOpen(true)}>
+            <Button
+              variant="primary"
+              disabled={!firebaseConfigured}
+              onClick={() => setGatewayMode('sync')}
+            >
+              <CloudUpload className="h-4 w-4" />
+              Sync with Firebase…
+            </Button>
+            <Button variant="secondary" onClick={() => setGatewayMode('analyze')}>
               Request cloud analysis…
             </Button>
             <Button
@@ -90,6 +119,12 @@ export function RecoveryCenter({
           </div>
         </div>
         {exportMessage ? <p className="mt-2 text-sm text-muted">{exportMessage}</p> : null}
+        {!firebaseConfigured ? (
+          <p className="mt-2 text-sm text-amber">
+            Add Firebase web config to <code>.env</code> (see docs/FIREBASE_SETUP.md) to
+            enable sync.
+          </p>
+        ) : null}
 
         <div className="mt-4 space-y-3">
           {pending.length === 0 ? (
@@ -141,18 +176,34 @@ export function RecoveryCenter({
         </section>
       ) : null}
 
-      {gatewayOpen ? (
+      {gatewayMode === 'analyze' ? (
         <PrivacyGateway
           purpose="Post-outage analysis of reviewed technician observations"
-          initialPayload={pending
-            .slice(0, 5)
-            .map((o) => `${o.equipmentId}: ${o.notes}`)
-            .join('\n')}
+          initialPayload={gatewayPayload}
           busy={asking}
-          onCancel={() => setGatewayOpen(false)}
+          onCancel={() => setGatewayMode(null)}
           onApprove={async (payload, purpose) => {
             await onCloudAnalyze(payload, purpose)
-            setGatewayOpen(false)
+            setGatewayMode(null)
+          }}
+        />
+      ) : null}
+
+      {gatewayMode === 'sync' ? (
+        <PrivacyGateway
+          purpose="Bidirectional Firestore sync of reviewed observations (IndexedDB ↔ Firebase)"
+          initialPayload={
+            gatewayPayload ||
+            'Sync eligible local observations with Firestore under anonymous auth.'
+          }
+          busy={asking}
+          onCancel={() => setGatewayMode(null)}
+          onApprove={async (payload, purpose) => {
+            const report = await onSyncFirebase(payload, purpose)
+            setExportMessage(
+              `Firebase sync complete: pulled ${report.pulled}, pushed ${report.pushed}, skipped ${report.skipped}, conflicts ${report.conflicts.length}.`,
+            )
+            setGatewayMode(null)
           }}
         />
       ) : null}

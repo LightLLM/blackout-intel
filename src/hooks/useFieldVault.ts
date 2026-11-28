@@ -23,6 +23,8 @@ import {
   getPendingRecoveryObservations,
 } from '../core/recovery/outbox'
 import { reconcileObservations } from '../core/recovery/reconciliation'
+import { syncObservationsWithFirestore } from '../core/storage/firestore-sync'
+import type { SyncReport } from '../core/storage/firestore-sync'
 import type {
   KnowledgePackage,
   Observation,
@@ -197,6 +199,27 @@ export function useFieldVault() {
     await refresh()
   }, [refresh])
 
+  const syncWithFirebase = useCallback(
+    async (payloadPreview: string, purpose: string): Promise<SyncReport> => {
+      const redacted = redactSensitiveContent(payloadPreview)
+      await recordConsent({
+        purpose,
+        payloadPreview: summarizeOutboundPayload(redacted.text),
+        redactionsApplied: redacted.redactionsApplied,
+        approved: true,
+      })
+      setAsking(true)
+      try {
+        const report = await syncObservationsWithFirestore()
+        await refresh()
+        return report
+      } finally {
+        setAsking(false)
+      }
+    },
+    [refresh],
+  )
+
   const reconciliation = reconcileObservations(
     observations,
     Object.fromEntries(packages.map((p) => [p.equipmentId, p.packageVersion])),
@@ -226,6 +249,7 @@ export function useFieldVault() {
     markReviewed,
     exportPending,
     wipeLocal,
+    syncWithFirebase,
     reconciliation,
     firebaseConfigured: isFirebaseConfigured(),
     refresh,

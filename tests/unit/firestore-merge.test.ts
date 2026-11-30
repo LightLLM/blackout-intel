@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { mergeObservationPreferNewer } from '../../src/core/storage/firestore-sync'
+import {
+  mergeObservationPreferNewer,
+  omitUndefinedFields,
+} from '../../src/core/storage/firestore-sync'
 import type { Observation } from '../../src/types'
 
 function obs(partial: Partial<Observation> & Pick<Observation, 'id' | 'notes' | 'timestamp'>): Observation {
@@ -53,5 +56,19 @@ describe('mergeObservationPreferNewer', () => {
     })
     const merged = mergeObservationPreferNewer(undefined, remote)
     expect(merged.observation.notes).toBe('only-remote')
+  })
+})
+
+describe('omitUndefinedFields', () => {
+  it('removes optional undefined values before a Firestore write', () => {
+    const cleaned = omitUndefinedFields({
+      id: 'obs-1',
+      notes: 'checked',
+      question: undefined,
+      responseSummary: undefined,
+      conflictOf: undefined,
+    })
+
+    expect(cleaned).toEqual({ id: 'obs-1', notes: 'checked' })
   })
 })

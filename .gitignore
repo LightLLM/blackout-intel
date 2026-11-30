@@ -30,3 +30,4 @@ docs/FEASIBILITY_RESULTS.json
 *.njsproj
 *.sln
 *.sw?
+.vercel

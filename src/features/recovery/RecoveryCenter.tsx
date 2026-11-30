@@ -192,6 +192,7 @@ export function RecoveryCenter({
       {gatewayMode === 'sync' ? (
         <PrivacyGateway
           purpose="Bidirectional Firestore sync of reviewed observations (IndexedDB ↔ Firebase)"
+          destination="Cloud Firestore (anonymous user observation path)"
           initialPayload={
             gatewayPayload ||
             'Sync eligible local observations with Firestore under anonymous auth.'

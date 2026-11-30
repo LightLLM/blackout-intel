@@ -105,6 +105,15 @@ function isEligibleForPush(obs: Observation): boolean {
   return true
 }
 
+/** Firestore rejects `undefined`, while optional Observation fields use it locally. */
+export function omitUndefinedFields<T extends Record<string, unknown>>(
+  value: T,
+): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, fieldValue]) => fieldValue !== undefined),
+  ) as Partial<T>
+}
+
 /**
  * Push eligible local observations to Firestore under the anonymous user path.
  * Requires explicit caller consent (Privacy Gateway).
@@ -131,12 +140,12 @@ export async function pushObservationsToFirestore(
     }
     await setDoc(
       ref,
-      {
+      omitUndefinedFields({
         ...obs,
         recoveryStatus: 'synced',
         syncedAt: new Date().toISOString(),
         ownerUid: uid,
-      },
+      }),
       { merge: true },
     )
     await saveObservation({ ...obs, recoveryStatus: 'synced' })

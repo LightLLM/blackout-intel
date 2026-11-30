@@ -11,17 +11,20 @@ import { Badge } from '../../components/ui/Badge'
 export function PrivacyGateway({
   initialPayload,
   purpose,
+  destination = 'Firebase AI Logic cloud model (ONLY_IN_CLOUD)',
   onCancel,
   onApprove,
   busy,
 }: {
   initialPayload: string
   purpose: string
+  destination?: string
   onCancel: () => void
   onApprove: (payload: string, purpose: string) => Promise<void>
   busy?: boolean
 }) {
   const [payload, setPayload] = useState(initialPayload)
+  const [error, setError] = useState<string | null>(null)
   const findings = useMemo(() => detectSensitiveContent(payload), [payload])
 
   return (
@@ -50,9 +53,7 @@ export function PrivacyGateway({
           <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             Destination
           </dt>
-          <dd className="mt-1 text-slate-200">
-            Firebase AI Logic cloud model (ONLY_IN_CLOUD)
-          </dd>
+          <dd className="mt-1 text-slate-200">{destination}</dd>
         </div>
       </dl>
 
@@ -95,11 +96,25 @@ export function PrivacyGateway({
         <Button
           variant="primary"
           disabled={busy || !payload.trim()}
-          onClick={() => void onApprove(payload, purpose)}
+          onClick={() => {
+            setError(null)
+            void onApprove(payload, purpose).catch((approvalError: unknown) => {
+              setError(
+                approvalError instanceof Error
+                  ? approvalError.message
+                  : 'The authorized cloud request failed.',
+              )
+            })
+          }}
         >
           Authorize this cloud request
         </Button>
       </div>
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-critical">
+          Request failed: {error}
+        </p>
+      ) : null}
       <p className="mt-3 font-mono text-[10px] text-muted">
         Preview length {summarizeOutboundPayload(payload).length} chars
       </p>

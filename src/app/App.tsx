@@ -65,6 +65,9 @@ export default function App() {
           initProgress={fv.initProgress}
           lastResponse={fv.lastResponse}
           onAsk={fv.askLocal}
+          onAskOllama={fv.askOllama}
+          ollamaStatus={fv.ollamaStatus}
+          ollamaModel={fv.ollamaModel}
           onRecordObservation={fv.recordObservation}
         />
       ) : null}

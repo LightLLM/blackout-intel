@@ -4,6 +4,7 @@ import type {
   AvailabilityReport,
   KnowledgePackage,
   StructuredAssistantResponse,
+  LocalModelStatus,
 } from '../../types'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
@@ -15,6 +16,9 @@ export function BlackoutMode({
   initProgress,
   lastResponse,
   onAsk,
+  onAskOllama,
+  ollamaStatus,
+  ollamaModel,
   onRecordObservation,
 }: {
   availability: AvailabilityReport | null
@@ -23,6 +27,9 @@ export function BlackoutMode({
   initProgress: number | null
   lastResponse: StructuredAssistantResponse | null
   onAsk: (question: string) => Promise<StructuredAssistantResponse>
+  onAskOllama: (question: string) => Promise<StructuredAssistantResponse>
+  ollamaStatus: LocalModelStatus
+  ollamaModel: string
   onRecordObservation: (notes: string, question?: string) => Promise<unknown>
 }) {
   const [question, setQuestion] = useState(
@@ -48,14 +55,19 @@ export function BlackoutMode({
           <Badge tone="muted">
             {selectedPackage?.equipmentId ?? 'No equipment selected'}
           </Badge>
+          <Badge tone={ollamaStatus === 'available' ? 'success' : 'muted'}>
+            Ollama {ollamaModel} {ollamaStatus}
+          </Badge>
         </div>
         <h2 className="mt-3 text-2xl font-semibold text-slate-50">
           Stay productive without the cloud.
         </h2>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Local inference runs only when the Chrome Prompt API and Gemini Nano are
-          available. If not, FieldVault shows ranked approved passages and clearly
-          labels that no generative answer was produced. Cloud fallback is never automatic.
+          available. If not, FieldVault shows ranked approved passages and clearly labels
+          that no generative answer was produced. Cloud fallback is never automatic.
+          Ollama/Gemma is a separate workstation-local option and is never labelled as
+          Firebase or Gemini Nano inference.
         </p>
       </section>
 
@@ -89,6 +101,24 @@ export function BlackoutMode({
               ) : (
                 'Ask with local policy'
               )}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={
+                asking ||
+                ollamaStatus !== 'available' ||
+                !selectedPackage ||
+                !question.trim()
+              }
+              onClick={() => {
+                void onAskOllama(question).then(() =>
+                  setStatus(
+                    'Ollama Gemma response ready. Review evidence before acting.',
+                  ),
+                )
+              }}
+            >
+              {asking ? 'Generating…' : `Ask with Ollama ${ollamaModel}`}
             </Button>
           </div>
           {initProgress !== null ? (
@@ -132,7 +162,8 @@ export function BlackoutMode({
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               tone={
-                lastResponse.modeUsed === 'local_ai'
+                lastResponse.modeUsed === 'local_ai' ||
+                lastResponse.modeUsed === 'local_ollama'
                   ? 'success'
                   : lastResponse.modeUsed === 'document_search'
                     ? 'amber'

@@ -1,7 +1,4 @@
-import type {
-  KnowledgePackage,
-  StructuredAssistantResponse,
-} from '../../types'
+import type { KnowledgePackage, StructuredAssistantResponse } from '../../types'
 import { assembleStructuredResponse } from './response-validator'
 import {
   isLanguageModelApiPresent,
@@ -21,6 +18,7 @@ export interface AskOptions {
   /** Explicit cloud consent for this single request */
   cloudConsentGranted?: boolean
   preferCloud?: boolean
+  localRuntime?: 'firebase_nano' | 'ollama_gemma'
 }
 
 export class FieldVaultAssistant {
@@ -37,6 +35,35 @@ export class FieldVaultAssistant {
       limit: 5,
       approvedOnly: true,
     })
+
+    if (options.localRuntime === 'ollama_gemma') {
+      const prompt = buildGroundedPrompt(options.question, passages)
+      try {
+        const result = await this.provider.generateLocalOnly({ prompt })
+        await recordAudit({
+          category: 'inference',
+          message: 'Ollama Gemma local inference completed',
+          details: { origin: result.origin, latencyMs: result.latencyMs },
+        })
+        return assembleStructuredResponse({
+          question: options.question,
+          aiText: result.text,
+          passages,
+          origin: result.origin,
+          modeUsed: 'local_ollama',
+          latencyMs: result.latencyMs,
+        })
+      } catch (error) {
+        await recordAudit({
+          category: 'inference',
+          message: 'Ollama Gemma local inference failed',
+          details: {
+            error: error instanceof Error ? error.message : String(error),
+          },
+        })
+        throw error
+      }
+    }
 
     if (options.preferCloud) {
       if (!options.cloudConsentGranted) {

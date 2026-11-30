@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FieldVaultAssistant } from '../core/ai/assistant'
-import {
-  FirebaseHybridProvider,
-  isFirebaseConfigured,
-} from '../core/ai/firebase-hybrid'
-import type { AvailabilityReport } from '../types'
+import { FirebaseHybridProvider, isFirebaseConfigured } from '../core/ai/firebase-hybrid'
+import { OllamaLocalProvider } from '../core/ai/ollama-local'
+import type { AvailabilityReport, LocalModelStatus } from '../types'
 import {
   loadDemoKnowledgePackages,
   summarizePackageReadiness,
@@ -17,7 +15,10 @@ import {
 } from '../core/storage/observations'
 import { clearAllLocalData } from '../core/storage/database'
 import { recordConsent } from '../core/security/consent'
-import { redactSensitiveContent, summarizeOutboundPayload } from '../core/security/redaction'
+import {
+  redactSensitiveContent,
+  summarizeOutboundPayload,
+} from '../core/security/redaction'
 import {
   observationsToExportJson,
   getPendingRecoveryObservations,
@@ -35,6 +36,11 @@ import type {
 export function useFieldVault() {
   const provider = useMemo(() => new FirebaseHybridProvider(), [])
   const assistant = useMemo(() => new FieldVaultAssistant(provider), [provider])
+  const ollamaProvider = useMemo(() => new OllamaLocalProvider(), [])
+  const ollamaAssistant = useMemo(
+    () => new FieldVaultAssistant(ollamaProvider),
+    [ollamaProvider],
+  )
 
   const [screen, setScreen] = useState<ScreenId>('mission')
   const [packages, setPackages] = useState<KnowledgePackage[]>([])
@@ -49,27 +55,30 @@ export function useFieldVault() {
   )
   const [asking, setAsking] = useState(false)
   const [initProgress, setInitProgress] = useState<number | null>(null)
+  const [ollamaStatus, setOllamaStatus] = useState<LocalModelStatus>('unknown')
 
   const refresh = useCallback(async () => {
     try {
       setError(null)
-      const [{ packages: pkgs, validationIssues: issues }, avail, obs] =
+      const [{ packages: pkgs, validationIssues: issues }, avail, obs, ollama] =
         await Promise.all([
           loadDemoKnowledgePackages(),
           provider.getAvailability(),
           listObservations(),
+          ollamaProvider.getLocalModelStatus(),
         ])
       setPackages(pkgs)
       setValidationIssues(issues)
       setAvailability(avail)
       setObservations(obs)
+      setOllamaStatus(ollama)
       if (!equipmentId && pkgs[0]) setEquipmentId(pkgs[0].equipmentId)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoading(false)
     }
-  }, [provider, equipmentId])
+  }, [provider, ollamaProvider, equipmentId])
 
   useEffect(() => {
     void refresh()
@@ -146,6 +155,30 @@ export function useFieldVault() {
       }
     },
     [assistant, equipmentId, packages, refresh],
+  )
+
+  const askOllama = useCallback(
+    async (question: string) => {
+      setAsking(true)
+      setError(null)
+      try {
+        const response = await ollamaAssistant.ask({
+          question,
+          equipmentId,
+          packages,
+          localRuntime: 'ollama_gemma',
+        })
+        setLastResponse(response)
+        return response
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e)
+        setError(message)
+        throw e
+      } finally {
+        setAsking(false)
+      }
+    },
+    [equipmentId, ollamaAssistant, packages],
   )
 
   const recordObservation = useCallback(
@@ -244,6 +277,9 @@ export function useFieldVault() {
     blackoutActive,
     selectedPackage,
     askLocal,
+    askOllama,
+    ollamaStatus,
+    ollamaModel: ollamaProvider.model,
     askCloudAuthorized,
     recordObservation,
     markReviewed,

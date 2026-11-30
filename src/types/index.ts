@@ -3,25 +3,17 @@
 export type NetworkStatus = 'online' | 'offline' | 'unknown'
 
 export type LocalModelStatus =
-  | 'available'
-  | 'downloadable'
-  | 'downloading'
-  | 'unavailable'
-  | 'unsupported'
-  | 'unknown'
+  'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported' | 'unknown'
 
-export type InferenceOrigin = 'on_device' | 'in_cloud' | 'unknown' | 'none'
+export type InferenceOrigin =
+  'on_device' | 'ollama_local' | 'in_cloud' | 'unknown' | 'none'
 
 export type ApprovalStatus = 'approved' | 'draft' | 'superseded' | 'invalid'
 
 export type ObservationReviewStatus = 'pending' | 'reviewed' | 'exported' | 'discarded'
 
 export type RecoveryStatus =
-  | 'local_only'
-  | 'ready_for_export'
-  | 'exported'
-  | 'synced'
-  | 'conflict'
+  'local_only' | 'ready_for_export' | 'exported' | 'synced' | 'conflict'
 
 export interface KnowledgeSection {
   id: string
@@ -83,7 +75,8 @@ export interface StructuredAssistantResponse {
   escalationRecommended: boolean
   escalationReason?: string
   origin: InferenceOrigin
-  modeUsed: 'local_ai' | 'document_search' | 'cloud_authorized' | 'abstained'
+  modeUsed:
+    'local_ai' | 'local_ollama' | 'document_search' | 'cloud_authorized' | 'abstained'
   latencyMs: number
 }
 

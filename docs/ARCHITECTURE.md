@@ -6,8 +6,8 @@
 Technician UI
   → Local knowledge retrieval
   → Inference policy engine
-  → Firebase hybrid adapter
-  → Local OR explicitly authorized cloud inference
+  → Firebase hybrid adapter OR explicitly selected Ollama adapter
+  → Gemini Nano local / Ollama local / explicitly authorized cloud inference
   → Evidence validation
   → Human review
   → Local observation storage
@@ -36,6 +36,16 @@ src/core/recovery       outbox + reconciliation
 6. Validate/assemble structured response with citations + limitations.
 7. Optional: save observation locally.
 
+## Sequence — Optional Ollama ask
+
+1. User explicitly selects the Ollama/Gemma action.
+2. Retrieve the same approved passages used by the Firebase path.
+3. Confirm the configured model is present through Ollama's local `/api/tags` endpoint.
+4. Send the grounded prompt to local `/api/generate`; cloud generation is not implemented by this provider.
+5. Assemble and label the response with `origin: ollama_local` and `modeUsed: local_ollama`.
+
+This is an independent workstation runtime. It is never represented as Firebase AI Logic or Gemini Nano inference and is never selected as an automatic fallback.
+
 ## Sequence — Cloud authorize
 
 1. Privacy Gateway shows outbound payload.
@@ -52,4 +62,4 @@ src/core/recovery       outbox + reconciliation
 
 ## Inference origin
 
-Never infer origin from connectivity. Prefer SDK `response.inferenceSource`. If unavailable, label `unknown`.
+Never infer origin from connectivity. For Firebase, prefer SDK `response.inferenceSource`; if unavailable, label `unknown`. Ollama responses receive the distinct `ollama_local` origin only after a successful response from the configured loopback endpoint.

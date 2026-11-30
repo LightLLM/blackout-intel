@@ -15,6 +15,7 @@ Technicians keep approved manuals available during internet outages, get evidenc
 - **Blackout Mode** — local-only policy, evidence, observations
 - **Recovery Center** — review/export + Privacy Gateway
 - **Firebase AI Logic hybrid** — `ONLY_ON_DEVICE` / `ONLY_IN_CLOUD` with `inferenceSource` verification
+- **Optional local Ollama** — a separately labeled Gemma workstation runtime with no automatic fallback
 - **Honest fallback** — if on-device AI is unavailable, labeled document search (never faked AI)
 
 ## Quick start
@@ -28,14 +29,14 @@ npm run dev            # http://127.0.0.1:4747
 
 ### Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Vite dev server on port 4747 |
-| `npm run build` | Production build |
-| `npm test` | Vitest unit/integration/evaluation |
-| `npm run test:e2e` | Playwright smoke |
+| Command               | Purpose                             |
+| --------------------- | ----------------------------------- |
+| `npm run dev`         | Vite dev server on port 4747        |
+| `npm run build`       | Production build                    |
+| `npm test`            | Vitest unit/integration/evaluation  |
+| `npm run test:e2e`    | Playwright smoke                    |
 | `npm run feasibility` | Record Phase Zero environment probe |
-| `npm run ci` | typecheck + lint + test + build |
+| `npm run ci`          | typecheck + lint + test + build     |
 
 ## Firebase setup
 
@@ -47,6 +48,24 @@ Full checklist: **`docs/FIREBASE_SETUP.md`**.
 4. Recovery Center → **Sync with Firebase…** (Privacy Gateway consent) to sync reviewed observations IndexedDB ↔ Firestore.
 
 On-device inference needs **Chrome Desktop ≥ 139** with the Prompt API / Gemini Nano available on supported hardware.
+
+### Optional Ollama / Gemma runtime
+
+FieldVault can also call a workstation-local Ollama model. This path is deliberately separate from the hackathon's Firebase AI Logic / Gemini Nano path and is always labeled `ollama_local` in response provenance.
+
+1. Install and start Ollama, then pull the configured model (this workstation uses `gemma4:e2b`).
+2. If needed, set `VITE_OLLAMA_ENDPOINT` and `VITE_OLLAMA_MODEL` in `.env`.
+3. Allow only the FieldVault origins that should reach the local server, then restart Ollama:
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+  'OLLAMA_ORIGINS',
+  'https://blackout-intel-xi.vercel.app,http://127.0.0.1:4747,http://localhost:4747',
+  'User'
+)
+```
+
+The browser calls `127.0.0.1:11434` directly; prompts and generated text stay on the workstation. FieldVault never silently switches from Firebase/Gemini Nano to Ollama or vice versa.
 
 GitHub (SaadPices) push from Windows: **`docs/GITHUB_PUSH_SAADPICES.md`**.
 
